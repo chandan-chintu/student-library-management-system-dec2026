@@ -6,6 +6,9 @@ import com.example.student_library_management_system.repository.StudentRepositor
 import com.example.student_library_management_system.requestdto.StudentRequestDto;
 import com.example.student_library_management_system.responsedto.StudentResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -60,6 +63,44 @@ public class StudentService {
         return studentList;
     }
 
+    /*
+    Pagination - fetching or getting the records or data in the form of pages
+    pagenumber - the number of page we want to see(0,1,2,3,4,5...)
+    pagesize - total number of records in each page(fixed for each page)
+
+    total number of record - 28, page size - 5
+    0th page - 1-5
+    1st page - 6-10
+    2nd page - 11-15
+    3rd page - 16-20
+    4th page - 21-25
+    5th page - 26-28
+
+    total numbers of records-11, page size-3
+    0th page - 1-3
+    1st page - 4-6
+    2nd page - 7-9
+    3rd page - 10-11
+
+     */
+
+    public Page<Student> findStudentByPage(int pageNo, int pageSize){
+        Page<Student> studentPage = studentRepository.findAll(PageRequest.of(pageNo, pageSize));
+        return studentPage;
+    }
+
+    // sorting - arranging the records based on ascending or descending order of some fields
+    public Page<Student> findStudentByPageAndSort(int pageNo, int pageSize, String sortByField, String orderBy){
+        Page<Student> studentPage = null;
+        if(orderBy.equalsIgnoreCase("ASCENDING")){
+            studentPage = studentRepository.findAll(PageRequest.of(pageNo, pageSize, Sort.by(sortByField).ascending()));
+        } else if(orderBy.equalsIgnoreCase("DESCENDING")){
+            studentPage = studentRepository.findAll(PageRequest.of(pageNo, pageSize, Sort.by(sortByField).descending()));
+        }
+        return studentPage;
+    }
+
+
     public String deleteStudentById(Long id){
         Student existingStudent = findStudentById(id);
         if(existingStudent!=null){
@@ -68,5 +109,34 @@ public class StudentService {
         } else {
             throw new RuntimeException("Student not found with id : "+id);
         }
+    }
+
+    public String updateStudent(Long id, StudentRequestDto newStudentRequestDto){
+        Student existingStudent = findStudentById(id);
+        if (existingStudent != null) {
+            existingStudent.setName(newStudentRequestDto.getName());
+            existingStudent.setDept(newStudentRequestDto.getDept());
+            existingStudent.setGender(newStudentRequestDto.getGender());
+            existingStudent.setDob(newStudentRequestDto.getDob());
+            existingStudent.setAddress(newStudentRequestDto.getAddress());
+            existingStudent.setSem(newStudentRequestDto.getSem());
+            existingStudent.setMobile(newStudentRequestDto.getMobile());
+            existingStudent.setEmail(newStudentRequestDto.getEmail());
+
+            studentRepository.save(existingStudent);
+            return "Student with id : "+id+" got updated successfully!";
+        } else {
+            throw new RuntimeException("Student not found with id : "+id);
+        }
+    }
+
+    public Student getStudentByEmail(String email){
+        Student student = studentRepository.getStudentByEmail(email);
+        return student;
+    }
+
+    public List<Student> getStudentByDept(String dept){
+        List<Student> studentList = studentRepository.getStudentByDept(dept);
+        return studentList;
     }
 }
